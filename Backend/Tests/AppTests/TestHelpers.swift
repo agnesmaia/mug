@@ -16,6 +16,12 @@ enum TestSupport {
         try await configure(app)
         if let claude {
             app.storage[ClaudeOverrideKey.self] = claude
+        } else {
+            // Força o cenário "sem IA", mesmo que exista um Backend/.env local
+            // com ANTHROPIC_API_KEY (o Vapor carrega o .env automaticamente).
+            // Testes nunca devem chamar a API real da Anthropic.
+            let model = app.storage[ClaudeConfigKey.self]?.model ?? "test"
+            app.storage[ClaudeConfigKey.self] = ClaudeConfig(apiKey: nil, model: model)
         }
         return app
     }

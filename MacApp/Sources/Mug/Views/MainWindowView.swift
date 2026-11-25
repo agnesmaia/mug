@@ -57,13 +57,22 @@ struct MainWindowView: View {
     }
 
     private var todayView: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                StatusBanner()
-                Card { AgendaSection() }
-                Card { TasksSection() }
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                DayNavigator()
+                Spacer()
             }
-            .padding(16)
+            .padding(.vertical, 8)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    StatusBanner()
+                    Card { AgendaSection() }
+                    Card { TasksSection() }
+                }
+                .padding(16)
+            }
         }
     }
 }

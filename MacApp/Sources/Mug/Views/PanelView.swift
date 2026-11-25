@@ -63,13 +63,18 @@ struct PanelView: View {
     }
 
     private var todayTab: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                StatusBanner()
-                Card(padding: 12) { AgendaSection() }
-                Card(padding: 12) { TasksSection() }
+        VStack(spacing: 0) {
+            DayNavigator()
+                .padding(.vertical, 6)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    StatusBanner()
+                    Card(padding: 12) { AgendaSection() }
+                    Card(padding: 12) { TasksSection() }
+                }
+                .padding(12)
             }
-            .padding(12)
         }
     }
 

@@ -4,21 +4,30 @@ import MugKit
 struct AgendaSection: View {
     @Environment(AppStore.self) private var store
 
+    /// Próximo evento a destacar dentro do dia exibido (o primeiro que ainda não começou).
+    private var nextEventID: UUID? {
+        let now = Date()
+        return store.viewEvents
+            .filter { $0.startsAt >= now }
+            .min { $0.startsAt < $1.startsAt }?
+            .id
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader("Agenda", systemImage: "calendar")
 
-            if store.summary.events.isEmpty {
+            if store.viewEvents.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "calendar.badge.checkmark").foregroundStyle(.secondary)
-                    Text("Nada na agenda hoje").foregroundStyle(.secondary)
+                    Text("Nada na agenda").foregroundStyle(.secondary)
                 }
                 .font(.callout)
                 .padding(.vertical, 2)
             } else {
                 VStack(spacing: 8) {
-                    ForEach(store.summary.events) { event in
-                        EventRow(event: event, isNext: event.id == store.nextEvent?.id)
+                    ForEach(store.viewEvents) { event in
+                        EventRow(event: event, isNext: event.id == nextEventID)
                     }
                 }
             }

@@ -5,8 +5,8 @@ struct TasksSection: View {
     @Environment(AppStore.self) private var store
     @State private var newTitle = ""
 
-    private var doneCount: Int { store.summary.tasks.filter(\.isDone).count }
-    private var total: Int { store.summary.tasks.count }
+    private var doneCount: Int { store.viewTasks.filter(\.isDone).count }
+    private var total: Int { store.viewTasks.count }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -24,11 +24,11 @@ struct TasksSection: View {
                     .controlSize(.small)
             }
 
-            if store.summary.tasks.isEmpty {
+            if store.viewTasks.isEmpty {
                 emptyState
             } else {
                 VStack(spacing: 2) {
-                    ForEach(store.summary.tasks) { task in
+                    ForEach(store.viewTasks) { task in
                         TaskRow(task: task)
                     }
                 }
@@ -55,7 +55,7 @@ struct TasksSection: View {
                 .resizable()
                 .frame(width: 44, height: 44)
                 .foregroundStyle(.secondary)
-            Text("Nenhuma tarefa por hoje ainda.\nAdicione uma e comece a encher a caneca ☕")
+            Text("Nenhuma tarefa por aqui ainda.\nAdicione uma e comece a encher a caneca ☕")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

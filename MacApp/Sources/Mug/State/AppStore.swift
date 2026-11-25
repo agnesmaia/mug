@@ -9,12 +9,17 @@ import MugKit
 final class AppStore {
     static let shared = AppStore()
 
-    // Resumo do dia
+    // Resumo de HOJE — sempre hoje, alimenta a caneca da barra de menus.
     var summary = TodaySummaryDTO()
     var isLoading = false
     var hasLoadedOnce = false
     var error: String?
     var backendDown = false
+
+    // Dia em exibição no painel/janela (navegável). Tarefas e agenda do dia.
+    var viewDate: Date = Calendar.current.startOfDay(for: Date())
+    var viewTasks: [TaskDTO] = []
+    var viewEvents: [EventDTO] = []
 
     // Chat
     var chatMessages: [ChatMessageDTO] = []
@@ -56,11 +61,24 @@ final class AppStore {
         Task { await client.configure(baseURL: url, token: token) }
     }
 
-    private var dayInterval: (start: Date, end: Date) {
+    private func interval(for day: Date) -> (start: Date, end: Date) {
         let cal = Calendar.current
-        let start = cal.startOfDay(for: Date())
+        let start = cal.startOfDay(for: day)
         let end = cal.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86_400)
         return (start, end)
+    }
+
+    private var todayInterval: (start: Date, end: Date) { interval(for: Date()) }
+
+    var isViewingToday: Bool { Calendar.current.isDateInToday(viewDate) }
+
+    /// Rótulo do dia em exibição: "Hoje", "Amanhã", "Ontem" ou a data por extenso.
+    var viewDateLabel: String {
+        let cal = Calendar.current
+        if cal.isDateInToday(viewDate) { return "Hoje" }
+        if cal.isDateInTomorrow(viewDate) { return "Amanhã" }
+        if cal.isDateInYesterday(viewDate) { return "Ontem" }
+        return Formatters.longWeekday(viewDate).capitalizedFirst
     }
 
     // MARK: - Atualização
@@ -69,10 +87,17 @@ final class AppStore {
         Task { await performRefresh() }
     }
 
+    /// Atualiza o resumo de hoje (caneca) e o dia em exibição.
     func performRefresh() async {
         isLoading = true
         defer { isLoading = false }
-        let (start, end) = dayInterval
+        await refreshTodaySummary()
+        await loadViewedDay()
+    }
+
+    /// Busca HOJE para a caneca da barra de menus.
+    private func refreshTodaySummary() async {
+        let (start, end) = todayInterval
         do {
             self.summary = try await client.today(start: start, end: end)
             self.error = nil
@@ -85,6 +110,59 @@ final class AppStore {
             self.error = error.localizedDescription
             self.backendDown = true
         }
+    }
+
+    /// Carrega tarefas e agenda do dia em exibição.
+    private func loadViewedDay() async {
+        if isViewingToday {
+            viewTasks = summary.tasks
+            viewEvents = summary.events
+            return
+        }
+        let (start, end) = interval(for: viewDate)
+        do {
+            async let eventsCall = client.events(start: start, end: end)
+            async let tasksCall = client.tasks(includeDone: true)
+            let events = try await eventsCall
+            let allTasks = try await tasksCall
+
+            viewEvents = events
+            viewTasks = allTasks
+                .filter { task in
+                    if let due = task.dueDate, due >= start, due < end { return true }
+                    if let done = task.completedAt, done >= start, done < end { return true }
+                    return false
+                }
+                .sorted { a, b in
+                    if a.isDone != b.isDone { return !a.isDone }
+                    return (a.dueDate ?? .distantFuture) < (b.dueDate ?? .distantFuture)
+                }
+            self.error = nil
+            self.backendDown = false
+        } catch let apiError as APIError {
+            self.error = apiError.errorDescription
+            self.backendDown = (apiError == .noConnection)
+        } catch {
+            self.error = error.localizedDescription
+            self.backendDown = true
+        }
+    }
+
+    // MARK: - Navegação por dia
+
+    func goToPreviousDay() { shiftDay(by: -1) }
+    func goToNextDay() { shiftDay(by: 1) }
+    func goToToday() {
+        viewDate = Calendar.current.startOfDay(for: Date())
+        Task { await loadViewedDay() }
+    }
+
+    private func shiftDay(by days: Int) {
+        let cal = Calendar.current
+        if let next = cal.date(byAdding: .day, value: days, to: viewDate) {
+            viewDate = cal.startOfDay(for: next)
+        }
+        Task { await loadViewedDay() }
     }
 
     func startAutoRefresh() {
@@ -102,9 +180,14 @@ final class AppStore {
     func addTask(title: String) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        // Ao adicionar num dia navegado, a tarefa fica com prazo naquele dia
+        // (meio-dia) para aparecer ali; em "Hoje", fica sem prazo.
+        let due: Date? = isViewingToday
+            ? nil
+            : Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: viewDate)
         Task {
             do {
-                _ = try await client.createTask(TaskDTO(title: trimmed))
+                _ = try await client.createTask(TaskDTO(title: trimmed, dueDate: due))
                 await performRefresh()
             } catch {
                 report(error)
@@ -133,7 +216,7 @@ final class AppStore {
 
     func delete(_ task: TaskDTO) {
         guard let id = task.id else { return }
-        summary.tasks.removeAll { $0.id == id }
+        viewTasks.removeAll { $0.id == id }
         Task {
             do {
                 try await client.deleteTask(id: id)
@@ -160,8 +243,13 @@ final class AppStore {
     }
 
     private func mutate(id: UUID, _ change: (inout TaskDTO) -> Void) {
-        guard let index = summary.tasks.firstIndex(where: { $0.id == id }) else { return }
-        change(&summary.tasks[index])
+        if let index = viewTasks.firstIndex(where: { $0.id == id }) {
+            change(&viewTasks[index])
+        }
+        // Mantém o resumo de hoje em sincronia para a caneca.
+        if let index = summary.tasks.firstIndex(where: { $0.id == id }) {
+            change(&summary.tasks[index])
+        }
     }
 
     // MARK: - Captura
@@ -236,7 +324,7 @@ final class AppStore {
     /// Uma tarefa está atrasada se tem prazo anterior ao início de hoje e não foi feita.
     func isOverdue(_ task: TaskDTO) -> Bool {
         guard !task.isDone, let due = task.dueDate else { return false }
-        return due < dayInterval.start
+        return due < todayInterval.start
     }
 
     // MARK: - Helpers

@@ -216,12 +216,12 @@ final class AppStore {
     var doneTodayCount: Int { summary.tasks.filter { $0.isDone }.count }
     var pendingCount: Int { summary.pendingCount }
 
-    /// Nível do café (0 vazio … 4 cheio) = pendentes / (pendentes + feitas hoje).
+    /// Nível do café (0 vazio … 4 cheio) = feitas hoje / (pendentes + feitas hoje).
+    /// A caneca enche conforme você conclui as tarefas do dia.
     var mugLevel: Int {
-        let pending = pendingCount
-        let total = pending + doneTodayCount
+        let total = pendingCount + doneTodayCount
         guard total > 0 else { return 0 }
-        let fraction = Double(pending) / Double(total)
+        let fraction = Double(doneTodayCount) / Double(total)
         return Int((fraction * 4).rounded())
     }
 

@@ -35,7 +35,7 @@ struct TasksSection: View {
                 .resizable()
                 .frame(width: 48, height: 48)
                 .foregroundStyle(.secondary)
-            Text("Caneca vazia! Tudo feito por hoje ☕")
+            Text("Nenhuma tarefa por hoje ainda. Adicione uma e comece a encher a caneca ☕")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

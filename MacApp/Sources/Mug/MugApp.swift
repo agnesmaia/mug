@@ -6,6 +6,8 @@ struct MugApp: App {
     @State private var store = AppStore.shared
 
     var body: some Scene {
+        // A janela principal é gerenciada via AppKit (MainWindowController),
+        // criada pelo AppDelegate. Aqui ficam o atalho da barra e as Configurações.
         MenuBarExtra {
             PanelView().environment(store)
         } label: {

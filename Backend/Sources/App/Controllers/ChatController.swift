@@ -35,7 +35,16 @@ struct ChatController: RouteCollection {
                 tool_choice: nil
             )
             let response = try await claude.send(request)
-            messages.append(ClaudeMessage(role: "assistant", content: response.content))
+            // A Anthropic rejeita blocos de texto vazios ("text content blocks
+            // must be non-empty"). Modelos às vezes emitem um texto vazio junto
+            // do tool_use; filtramos antes de reenviar o conteúdo.
+            let cleaned = response.content.filter { block in
+                if case let .text(text) = block {
+                    return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                }
+                return true
+            }
+            messages.append(ClaudeMessage(role: "assistant", content: cleaned))
 
             guard response.stop_reason == "tool_use" else {
                 reply = response.joinedText

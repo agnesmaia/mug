@@ -6,8 +6,15 @@ struct MugApp: App {
     @State private var store = AppStore.shared
 
     var body: some Scene {
-        // A janela principal é gerenciada via AppKit (MainWindowController),
-        // criada pelo AppDelegate. Aqui ficam o atalho da barra e as Configurações.
+        // Janela principal — o SwiftUI a abre no lançamento (não depende do
+        // delegate, cujo didFinishLaunching nem sempre é chamado via adaptor).
+        WindowGroup(id: "main") {
+            MainWindowView().environment(store)
+        }
+        .defaultSize(width: 520, height: 640)
+        .windowResizability(.contentMinSize)
+
+        // Atalho rápido na barra de menus.
         MenuBarExtra {
             PanelView().environment(store)
         } label: {

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PanelView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.openWindow) private var openWindow
     @State private var tab: Tab = .today
 
     private enum Tab: Hashable { case today, chat }
@@ -72,7 +73,8 @@ struct PanelView: View {
     private var footer: some View {
         HStack(spacing: 12) {
             Button {
-                MainWindowController.shared.show()
+                openWindow(id: "main")
+                NSApp.activate(ignoringOtherApps: true)
             } label: {
                 Label("Abrir janela", systemImage: "macwindow")
             }

@@ -3,31 +3,23 @@ import KeyboardShortcuts
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        // App "de verdade": aparece no Dock e tem janela principal, além do
-        // atalho na barra de menus.
-        NSApp.setActivationPolicy(.regular)
-
-        // Atalho global da captura rápida.
+    // Usamos willFinishLaunching (e não didFinishLaunching) porque, com o
+    // @NSApplicationDelegateAdaptor do SwiftUI, o didFinishLaunching às vezes
+    // não é chamado — o adaptor é instalado tarde demais. O willFinishLaunching
+    // é confiável para registrar o atalho global e iniciar as atualizações.
+    func applicationWillFinishLaunching(_ notification: Notification) {
         KeyboardShortcuts.onKeyUp(for: .quickCapture) {
             MainActor.assumeIsolated {
                 QuickCapturePanel.shared.toggle()
             }
         }
 
-        // Carrega o dia e inicia a atualização periódica.
         AppStore.shared.refresh()
         AppStore.shared.startAutoRefresh()
-
-        // Abre a janela principal no lançamento.
-        MainWindowController.shared.show()
     }
 
-    // Reabre a janela principal ao clicar no ícone do Dock.
+    // Reabre a janela principal ao clicar no ícone do Dock sem janelas visíveis.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag {
-            MainWindowController.shared.show()
-        }
-        return true
+        true
     }
 }

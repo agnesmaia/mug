@@ -1,0 +1,19 @@
+# Swift / SwiftPM
+.build/
+.swiftpm/
+*.xcodeproj
+Package.resolved
+
+# Secrets & local data
+.env
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+db.sqlite*
+
+# macOS
+.DS_Store
+
+# Build output
+build/
+*.app

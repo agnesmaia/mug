@@ -33,15 +33,16 @@ struct MenuBarLabel: View {
     @Environment(AppStore.self) private var store
 
     var body: some View {
-        TimelineView(.everyMinute) { context in
-            let now = context.date
-            HStack(spacing: 3) {
-                Image(nsImage: MugIcon.image(level: store.mugLevel, steam: isSteaming(now)))
-                if store.backendDown {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                } else if let text = trailingText(now) {
-                    Text(text)
-                }
+        // Sem TimelineView aqui: dentro de um MenuBarExtra ele provoca um loop
+        // de layout do status item. O rótulo recomputa quando o store muda
+        // (inclui a atualização periódica de 60s).
+        let now = Date()
+        HStack(spacing: 3) {
+            Image(nsImage: MugIcon.image(level: store.mugLevel, steam: isSteaming(now)))
+            if store.backendDown {
+                Image(systemName: "exclamationmark.triangle.fill")
+            } else if let text = trailingText(now) {
+                Text(text)
             }
         }
     }

@@ -19,6 +19,24 @@ Os dados ficam num **backend próprio em Swift (Vapor)** com SQLite. A IA é o *
 
 ---
 
+## Começando rápido
+
+```bash
+git clone <este-repo> mug && cd mug
+./setup.sh          # gera o token, escreve Backend/.env e configura o app
+```
+
+O `setup.sh` gera um `API_TOKEN`, grava em `Backend/.env`, semeia o token no
+Keychain (pra o app já encontrar) e, se você quiser, guarda a chave da Anthropic.
+Depois, em dois terminais:
+
+```bash
+cd Backend && swift run    # sobe o backend em http://127.0.0.1:8080
+cd MacApp  && swift run    # a caneca aparece na barra de menus, já configurada
+```
+
+É isso. As seções abaixo detalham cada passo e a configuração manual, caso prefira.
+
 ## Requisitos
 
 - macOS 14+
@@ -40,7 +58,7 @@ mug/
 
 ```bash
 cd Backend
-cp .env.example .env
+cp .env.example .env     # ou deixe o ./setup.sh fazer isso por você
 # edite o .env:
 #   API_TOKEN=<um-token-forte>       (obrigatório)
 #   ANTHROPIC_API_KEY=<sua-chave>    (opcional)
@@ -189,3 +207,11 @@ launchctl load ~/Library/LaunchAgents/com.mug.backend.plist
 Sincronização com Google Calendar/Notion/Lembretes, múltiplos usuários, deploy em nuvem,
 HTTPS, histórico de chat persistente, notificações do sistema e Pomodoro — o código foi
 desenhado para acomodar essas extensões depois.
+
+> **Autenticação:** o Mug usa um token fixo compartilhado (Bearer), adequado para uso
+> local single-user. Cada pessoa gera o seu — ele nunca é commitado. Para multiusuário/
+> nuvem, o caminho seria login + tokens de curta duração (OAuth/PKCE + JWT).
+
+## Licença
+
+[MIT](LICENSE).

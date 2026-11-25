@@ -60,7 +60,9 @@ struct PanelView: View {
     private var todayTab: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if store.backendDown {
+                if store.token.isEmpty {
+                    setupBanner
+                } else if store.backendDown {
                     banner(text: store.error ?? "Servidor indisponível.", systemImage: "exclamationmark.triangle.fill", color: .orange)
                 } else if let error = store.error {
                     banner(text: error, systemImage: "info.circle.fill", color: .red)
@@ -71,6 +73,26 @@ struct PanelView: View {
             }
             .padding(12)
         }
+    }
+
+    private var setupBanner: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "hand.wave.fill").foregroundStyle(Color.accentColor)
+                Text("Bem-vindo ao Mug ☕").font(.callout).bold()
+            }
+            Text("Configure o endereço e o token do backend pra começar. Se você rodou o setup.sh, é só conferir.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            SettingsLink {
+                Label("Abrir Configurações", systemImage: "gearshape")
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.small)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private func banner(text: String, systemImage: String, color: Color) -> some View {

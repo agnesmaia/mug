@@ -20,9 +20,12 @@ struct ChatView: View {
                             ChatBubble(message: message).id(message.id)
                         }
                         if store.isChatThinking {
-                            Text("pensando…")
-                                .font(.callout).italic()
-                                .foregroundStyle(.secondary)
+                            HStack(spacing: 6) {
+                                ProgressView().controlSize(.small)
+                                Text("pensando…")
+                                    .font(.callout).italic()
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                         if let chatError = store.chatError {
                             Text(chatError)
@@ -81,11 +84,11 @@ private struct ChatBubble: View {
         HStack {
             if isUser { Spacer(minLength: 32) }
             Text(message.content)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 8)
                 .background(
-                    isUser ? AnyShapeStyle(Color.accentColor.opacity(0.85)) : AnyShapeStyle(.quaternary),
-                    in: RoundedRectangle(cornerRadius: 12)
+                    isUser ? AnyShapeStyle(Color.mugTeal) : AnyShapeStyle(Color.primary.opacity(0.07)),
+                    in: RoundedRectangle(cornerRadius: 13)
                 )
                 .foregroundStyle(isUser ? Color.white : Color.primary)
                 .textSelection(.enabled)

@@ -22,16 +22,24 @@ struct MainWindowView: View {
             .padding(.top, 6)
         }
         .frame(minWidth: 460, idealWidth: 520, minHeight: 540, idealHeight: 640)
+        .tint(.mugTeal)
+        .background(Color(nsColor: .windowBackgroundColor))
         .task { store.refresh() }
     }
 
     private var header: some View {
         HStack(spacing: 12) {
             Image(nsImage: MugIcon.image(level: store.mugLevel, steam: false))
-                .resizable().frame(width: 22, height: 22)
-                .foregroundStyle(.primary)
-            Text(Formatters.longWeekday(Date()).capitalizedFirst)
-                .font(.title3).bold()
+                .resizable().frame(width: 30, height: 30)
+                .foregroundStyle(Color.coffee)
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(Formatters.greeting())
+                    .font(.title3.weight(.bold))
+                Text(Formatters.longWeekday(Date()).capitalizedFirst)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
             Spacer()
             Button { store.refresh() } label: {
                 Image(systemName: "arrow.clockwise")
@@ -44,17 +52,16 @@ struct MainWindowView: View {
             }
             .accessibilityLabel("Configurações")
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
     }
 
     private var todayView: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 14) {
                 StatusBanner()
-                AgendaSection()
-                Divider()
-                TasksSection()
+                Card { AgendaSection() }
+                Card { TasksSection() }
             }
             .padding(16)
         }

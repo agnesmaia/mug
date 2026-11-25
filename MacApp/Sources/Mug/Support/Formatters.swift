@@ -4,6 +4,15 @@ import Foundation
 enum Formatters {
     static let ptBR = Locale(identifier: "pt_BR")
 
+    /// "Bom dia" / "Boa tarde" / "Boa noite" conforme a hora.
+    static func greeting(_ date: Date = Date()) -> String {
+        switch Calendar.current.component(.hour, from: date) {
+        case 5..<12: return "Bom dia"
+        case 12..<18: return "Boa tarde"
+        default: return "Boa noite"
+        }
+    }
+
     /// "quarta-feira, 25 de novembro"
     static func longWeekday(_ date: Date) -> String {
         let f = DateFormatter()

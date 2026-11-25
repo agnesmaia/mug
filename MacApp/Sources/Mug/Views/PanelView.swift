@@ -34,11 +34,15 @@ struct PanelView: View {
         }
         .frame(width: 360)
         .frame(minHeight: 320, maxHeight: 560)
+        .tint(.mugTeal)
         .task { store.refresh() }
     }
 
     private var header: some View {
-        HStack {
+        HStack(spacing: 9) {
+            Image(nsImage: MugIcon.image(level: store.mugLevel, steam: false))
+                .resizable().frame(width: 22, height: 22)
+                .foregroundStyle(Color.coffee)
             Text(Formatters.longWeekday(Date()).capitalizedFirst)
                 .font(.headline)
             Spacer()
@@ -60,11 +64,10 @@ struct PanelView: View {
 
     private var todayTab: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 12) {
                 StatusBanner()
-                AgendaSection()
-                Divider()
-                TasksSection()
+                Card(padding: 12) { AgendaSection() }
+                Card(padding: 12) { TasksSection() }
             }
             .padding(12)
         }

@@ -5,18 +5,21 @@ struct AgendaSection: View {
     @Environment(AppStore.self) private var store
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Agenda")
-                .font(.subheadline).bold()
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader("Agenda", systemImage: "calendar")
 
             if store.summary.events.isEmpty {
-                Text("Nada na agenda hoje")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Image(systemName: "calendar.badge.checkmark").foregroundStyle(.secondary)
+                    Text("Nada na agenda hoje").foregroundStyle(.secondary)
+                }
+                .font(.callout)
+                .padding(.vertical, 2)
             } else {
-                ForEach(store.summary.events) { event in
-                    EventRow(event: event, isNext: event.id == store.nextEvent?.id)
+                VStack(spacing: 8) {
+                    ForEach(store.summary.events) { event in
+                        EventRow(event: event, isNext: event.id == store.nextEvent?.id)
+                    }
                 }
             }
         }
@@ -31,37 +34,60 @@ private struct EventRow: View {
         TimelineView(.everyMinute) { context in
             let now = context.date
             let isPast = event.endsAt < now
-            HStack(alignment: .top, spacing: 8) {
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(isNext ? Color.accentColor : Color.secondary.opacity(0.4))
-                    .frame(width: 3)
 
-                VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .center, spacing: 10) {
+                Capsule()
+                    .fill(isNext ? Color.mugTeal : Color.secondary.opacity(0.35))
+                    .frame(width: 4)
+
+                VStack(alignment: .leading, spacing: 3) {
                     Text(event.title)
-                        .font(isNext ? .body.bold() : .body)
+                        .font(.body.weight(isNext ? .semibold : .regular))
                         .foregroundStyle(isPast ? .secondary : .primary)
+                        .strikethrough(isPast, color: .secondary)
+
                     HStack(spacing: 6) {
-                        Text("\(Formatters.time(event.startsAt))–\(Formatters.time(event.endsAt))")
+                        Label("\(Formatters.time(event.startsAt))–\(Formatters.time(event.endsAt))",
+                              systemImage: "clock")
+                            .labelStyle(.titleAndIcon)
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        if isNext && !isPast {
-                            Text(Formatters.countdown(to: event.startsAt, from: now))
-                                .font(.caption.bold())
-                                .foregroundStyle(Color.accentColor)
-                        }
+
                         if let location = event.location, !location.isEmpty {
-                            Text(location).font(.caption).foregroundStyle(.secondary)
+                            Label(location, systemImage: "mappin.and.ellipse")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
                     }
                 }
+
                 Spacer(minLength: 0)
+
+                if isNext && !isPast {
+                    Text(Formatters.countdown(to: event.startsAt, from: now))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.mugTeal)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Color.mugTeal.opacity(0.14), in: Capsule())
+                }
+
                 if let url = event.meetingURL {
-                    Button("Entrar") { NSWorkspace.shared.open(url) }
-                        .buttonStyle(.borderless)
-                        .font(.caption)
+                    Button {
+                        NSWorkspace.shared.open(url)
+                    } label: {
+                        Label("Entrar", systemImage: "video.fill").font(.caption)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.mugTeal)
+                    .controlSize(.small)
                 }
             }
-            .padding(.vertical, 2)
+            .padding(10)
+            .background(
+                (isNext ? Color.mugTeal.opacity(0.08) : Color.primary.opacity(0.03)),
+                in: RoundedRectangle(cornerRadius: 9)
+            )
         }
     }
 }

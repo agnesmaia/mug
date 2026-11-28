@@ -1,0 +1,14 @@
+**/.build
+**/.swiftpm
+**/Package.resolved
+**/.git
+**/.DS_Store
+**/*.sqlite
+**/*.sqlite-shm
+**/*.sqlite-wal
+**/.env
+MacApp
+Mug.app
+docs
+.context
+*.icns

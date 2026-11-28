@@ -1,0 +1,30 @@
+# Configuração do Fly.io para o backend do Mug.
+# Troque "app" por um nome único seu antes do primeiro deploy (ou use `fly launch`).
+
+app = "mug-backend"
+primary_region = "gru"   # São Paulo
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  HOST = "0.0.0.0"
+  PORT = "8080"
+  DATABASE_PATH = "/data/db.sqlite"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0   # dorme quando ocioso (economiza); acorda no 1º request
+
+# Volume persistente para o SQLite. Crie com:
+#   fly volumes create mug_data --region gru --size 1
+[[mounts]]
+  source = "mug_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

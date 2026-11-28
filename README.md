@@ -212,6 +212,12 @@ desenhado para acomodar essas extensões depois.
 > local single-user. Cada pessoa gera o seu — ele nunca é commitado. Para multiusuário/
 > nuvem, o caminho seria login + tokens de curta duração (OAuth/PKCE + JWT).
 
+## Hospedar o backend
+
+Para parar de rodar o backend localmente, veja **[DEPLOY.md](DEPLOY.md)** — deploy
+com Docker no Fly.io / Railway / Render / VPS. Depois é só apontar a URL do app
+para o servidor (ainda single-user, com token fixo).
+
 ## Licença
 
 [MIT](LICENSE).

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 #
-# Mug ☕ — configuração em um comando.
+# Mug ☕ — one-command setup.
 #
-# Gera (ou reaproveita) o API_TOKEN, escreve Backend/.env e semeia o token no
-# Keychain pra que o app já encontre na primeira abertura. Opcionalmente pede a
-# chave da Anthropic pra habilitar chat e captura inteligente.
+# Generates (or reuses) the API_TOKEN, writes Backend/.env, and seeds the token
+# into the Keychain so the app finds it on first launch. Optionally asks for the
+# Anthropic key to enable chat and smart capture.
 #
-# Uso:  ./setup.sh
+# Usage:  ./setup.sh
 #
 set -euo pipefail
 
@@ -14,14 +14,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$SCRIPT_DIR/Backend/.env"
 EXAMPLE_FILE="$SCRIPT_DIR/Backend/.env.example"
 
-# Serviço/conta que o app usa pra ler o token do Keychain (ver Keychain.swift).
+# Service/account the app uses to read the token from the Keychain (see Keychain.swift).
 KEYCHAIN_SERVICE="com.mug.app"
 KEYCHAIN_ACCOUNT="api-token"
 
-echo "☕ Configurando o Mug..."
+echo "☕ Setting up Mug..."
 echo
 
-# 1) API_TOKEN — reaproveita o do .env se já existir, senão gera um novo.
+# 1) API_TOKEN — reuse the one in .env if present, otherwise generate a new one.
 API_TOKEN=""
 if [ -f "$ENV_FILE" ]; then
   API_TOKEN="$(grep -E '^API_TOKEN=' "$ENV_FILE" | head -1 | cut -d= -f2- || true)"
@@ -33,28 +33,28 @@ if [ -z "$API_TOKEN" ]; then
   else
     API_TOKEN="$(head -c 48 /dev/urandom | xxd -p | tr -d '\n')"
   fi
-  echo "→ Gerado um novo API_TOKEN."
+  echo "→ Generated a new API_TOKEN."
 else
-  echo "→ Reaproveitando o API_TOKEN existente em Backend/.env."
+  echo "→ Reusing the existing API_TOKEN from Backend/.env."
 fi
 
-# 2) ANTHROPIC_API_KEY — opcional.
+# 2) ANTHROPIC_API_KEY — optional.
 EXISTING_KEY=""
 if [ -f "$ENV_FILE" ]; then
   EXISTING_KEY="$(grep -E '^ANTHROPIC_API_KEY=' "$ENV_FILE" | head -1 | cut -d= -f2- || true)"
 fi
 
 echo
-echo "Chave da Anthropic (opcional) — habilita o chat e a captura inteligente."
-echo "Pegue em https://console.anthropic.com → Settings → API Keys. Deixe vazio pra pular."
+echo "Anthropic API key (optional) — enables chat and smart capture."
+echo "Get one at https://console.anthropic.com → Settings → API Keys. Leave empty to skip."
 if [ -n "$EXISTING_KEY" ]; then
-  echo "(já existe uma chave no .env; deixe vazio pra mantê-la)"
+  echo "(a key already exists in .env; leave empty to keep it)"
 fi
 printf "ANTHROPIC_API_KEY: "
 read -r INPUT_KEY || INPUT_KEY=""
 ANTHROPIC_API_KEY="${INPUT_KEY:-$EXISTING_KEY}"
 
-# Mantém os demais valores do .env (ou cai nos padrões do .env.example).
+# Keep the other .env values (or fall back to the .env.example defaults).
 CLAUDE_MODEL="claude-sonnet-5-5"
 DATABASE_PATH="db.sqlite"
 PORT="8080"
@@ -64,7 +64,7 @@ if [ -f "$ENV_FILE" ]; then
   PORT="$(grep -E '^PORT=' "$ENV_FILE" | head -1 | cut -d= -f2- || echo "$PORT")"
 fi
 
-# 3) Escreve o Backend/.env.
+# 3) Write Backend/.env.
 cat > "$ENV_FILE" <<EOF
 API_TOKEN=$API_TOKEN
 ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY
@@ -73,26 +73,26 @@ DATABASE_PATH=$DATABASE_PATH
 PORT=$PORT
 EOF
 echo
-echo "→ Backend/.env escrito."
+echo "→ Wrote Backend/.env."
 
-# 4) Semeia o token no Keychain do usuário (o app lê daqui).
+# 4) Seed the token into the user's Keychain (the app reads it from here).
 if command -v security >/dev/null 2>&1; then
   security add-generic-password \
     -s "$KEYCHAIN_SERVICE" -a "$KEYCHAIN_ACCOUNT" -w "$API_TOKEN" -U -A >/dev/null 2>&1
-  echo "→ Token semeado no Keychain (serviço $KEYCHAIN_SERVICE)."
+  echo "→ Seeded the token into the Keychain (service $KEYCHAIN_SERVICE)."
 else
-  echo "⚠️  'security' não encontrado — cole o token manualmente no app (Configurações → Token da API)."
+  echo "⚠️  'security' not found — paste the token manually in the app (Settings → API token)."
 fi
 
 echo
-echo "✅ Pronto! Agora, em dois terminais:"
+echo "✅ Done! Now, in two terminals:"
 echo "   1)  cd Backend && swift run"
-echo "   2)  cd MacApp  && swift run"
+echo "   2)  ./package-app.sh && open Mug.app"
 echo
-echo "O app aparece como uma caneca na barra de menus. A URL padrão"
-echo "(http://127.0.0.1:$PORT) e o token já estão configurados."
+echo "The app opens its window and a coffee mug shows up in the menu bar. The default"
+echo "URL (http://127.0.0.1:$PORT) and the token are already configured."
 if [ -z "$ANTHROPIC_API_KEY" ]; then
   echo
-  echo "ℹ️  Sem chave da Anthropic: a captura cria tarefas simples e o chat fica desligado."
-  echo "   Rode ./setup.sh de novo quando quiser adicioná-la."
+  echo "ℹ️  Without an Anthropic key: capture creates plain tasks and chat is disabled."
+  echo "   Run ./setup.sh again whenever you want to add one."
 fi

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Gera o ícone do app (Mug.icns) — uma caneca de café colorida.
-# Produz MacApp/Mug.icns, embutido no bundle pelo package-app.sh.
+# Generates the app icon (Mug.icns) — a colored coffee mug.
+# Produces MacApp/Mug.icns, embedded into the bundle by package-app.sh.
 #
 set -euo pipefail
 
@@ -21,7 +21,7 @@ img.lockFocus()
 let ctx = NSGraphicsContext.current!.cgContext
 ctx.setLineJoin(.round); ctx.setLineCap(.round)
 
-// Fundo: squircle com gradiente teal.
+// Background: squircle with a teal gradient.
 let margin: CGFloat = 92
 let bgRect = NSRect(x: margin, y: margin, width: S - 2*margin, height: S - 2*margin)
 let bg = NSBezierPath(roundedRect: bgRect, xRadius: 196, yRadius: 196)
@@ -30,7 +30,7 @@ NSGradient(starting: NSColor(calibratedRed: 0.56, green: 0.82, blue: 0.80, alpha
            ending:   NSColor(calibratedRed: 0.29, green: 0.64, blue: 0.62, alpha: 1))!
     .draw(in: bgRect, angle: -90)
 
-// Vapor (atrás da caneca).
+// Steam (behind the mug).
 NSColor(calibratedWhite: 1, alpha: 0.55).setStroke()
 for dx in [CGFloat(-70), 70] {
     let p = NSBezierPath()
@@ -43,14 +43,14 @@ for dx in [CGFloat(-70), 70] {
     p.stroke()
 }
 
-// Alça (creme).
+// Handle (cream).
 NSColor(calibratedRed: 0.98, green: 0.95, blue: 0.89, alpha: 1).setStroke()
 let handle = NSBezierPath()
 handle.lineWidth = 56
 handle.appendArc(withCenter: NSPoint(x: 690, y: 470), radius: 96, startAngle: -74, endAngle: 74)
 handle.stroke()
 
-// Corpo da caneca (creme, com leve gradiente).
+// Mug body (cream, with a subtle gradient).
 let bodyRect = NSRect(x: 322, y: 300, width: 360, height: 360)
 let body = NSBezierPath(roundedRect: bodyRect, xRadius: 46, yRadius: 46)
 NSGraphicsContext.current!.saveGraphicsState()
@@ -60,7 +60,7 @@ NSGradient(starting: NSColor(calibratedRed: 1.0, green: 0.98, blue: 0.94, alpha:
     .draw(in: bodyRect, angle: -90)
 NSGraphicsContext.current!.restoreGraphicsState()
 
-// Café (superfície no topo).
+// Coffee (top surface).
 NSColor(calibratedRed: 0.42, green: 0.27, blue: 0.17, alpha: 1).setFill()
 NSBezierPath(ovalIn: NSRect(x: 356, y: 596, width: 292, height: 72)).fill()
 
@@ -70,7 +70,7 @@ let rep = NSBitmapImageRep(data: img.tiffRepresentation!)!
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
 SWIFT
 
-echo "☕ Renderizando o ícone..."
+echo "☕ Rendering the icon..."
 swift "$SRC" "$MASTER"
 
 mkdir -p "$ICONSET"
@@ -83,4 +83,4 @@ done
 
 iconutil -c icns "$ICONSET" -o "$OUT"
 rm -rf "$WORK"
-echo "✅ Criado: $OUT"
+echo "✅ Created: $OUT"

@@ -1,87 +1,97 @@
-# Mug ☕ — assistente pessoal na barra de menus (macOS)
+# Mug ☕ — a menu bar personal assistant for macOS
 
-**Mug** é um app nativo de macOS que vive só na barra de menus (sem ícone no Dock).
-O ícone é uma caneca de café que **esvazia** conforme você conclui as tarefas do dia
-e **solta fumacinha** quando há um compromisso chegando.
+**Mug** is a native macOS app that lives in the menu bar. Its icon is a coffee mug
+that **fills up as you complete the day's tasks** and **puffs steam** when an event
+is coming up.
 
-Ao clicar no ícone, abre um painel com:
+Click the icon (or open the main window) to get:
 
-1. **Tarefas do dia** — listar, marcar como feita, adicionar, apagar.
-2. **Agenda do dia** — compromissos de hoje com contagem regressiva para o próximo.
-3. **Captura rápida** — atalho global (`⌥Espaço`) abre uma caixinha; texto em linguagem
-   natural ("ligar pro dentista sexta 15h") vira tarefa ou compromisso.
-4. **Chat com IA** — pergunte sobre o dia e peça ações ("cria uma tarefa pra revisar o contrato").
+1. **Today's tasks** — list, check off, add, delete.
+2. **Today's agenda** — events, with a countdown to the next one.
+3. **Quick capture** — a global shortcut (`⌥Space`) opens a floating box; natural
+   language like *"call the dentist friday 3pm"* becomes a task or an event.
+4. **AI chat** — ask about your day and request actions (*"create a task to review
+   the contract"*).
 
-Os dados ficam num **backend próprio em Swift (Vapor)** com SQLite. A IA é o **Claude
-(API da Anthropic)**, chamada **apenas pelo backend** — a chave nunca vai para o app.
+All data lives in a **Swift (Vapor) backend** with SQLite. The AI is **Claude
+(Anthropic API)**, called **only from the backend** — the key never reaches the app.
 
-![Estados do ícone da caneca](docs/mug_icons.png)
+> **Language:** the app UI and the AI assistant reply in **Brazilian Portuguese
+> (pt-BR)** by design. The code (type/function/variable names) is in English.
+
+![Menu bar mug icon states](docs/mug_icons.png)
 
 ---
 
-## Começando rápido
+## Quick start
 
 ```bash
-git clone <este-repo> mug && cd mug
-./setup.sh          # gera o token, escreve Backend/.env e configura o app
+git clone https://github.com/agnesmaia/mug.git && cd mug
+./setup.sh          # generates the token, writes Backend/.env, configures the app
 ```
 
-O `setup.sh` gera um `API_TOKEN`, grava em `Backend/.env`, semeia o token no
-Keychain (pra o app já encontrar) e, se você quiser, guarda a chave da Anthropic.
-Depois, em dois terminais:
+`setup.sh` generates an `API_TOKEN`, writes it to `Backend/.env`, seeds the token
+into the Keychain (so the app finds it), and optionally stores your Anthropic key.
+Then:
 
 ```bash
-cd Backend && swift run    # sobe o backend em http://127.0.0.1:8080
-cd MacApp  && swift run    # a caneca aparece na barra de menus, já configurada
+# terminal 1 — backend
+cd Backend && swift run                 # http://127.0.0.1:8080
+
+# terminal 2 — app
+./package-app.sh && open Mug.app        # builds and opens Mug.app
 ```
 
-É isso. As seções abaixo detalham cada passo e a configuração manual, caso prefira.
+That's it. The sections below cover each step and manual configuration.
 
-## Requisitos
+---
+
+## Requirements
 
 - macOS 14+
-- Xcode 16+ / Swift 6 (testado com Swift 6.3)
-- Uma chave da Anthropic (opcional — sem ela, a captura usa um fallback e o chat fica indisponível)
+- Xcode 16+ / Swift 6 (tested with Swift 6.3)
+- An Anthropic API key (optional — without it, capture falls back to a plain task
+  and chat is unavailable)
 
-## Estrutura
+## Layout
 
 ```
 mug/
-├── MugKit/     # pacote compartilhado (DTOs), sem dependências
-├── Backend/    # servidor Vapor 4 + Fluent + SQLite
-└── MacApp/     # app da barra de menus (executável SwiftPM)
+├── MugKit/     # shared package (DTOs), no dependencies
+├── Backend/    # Vapor 4 + Fluent + SQLite server
+└── MacApp/     # menu bar + window app (SwiftPM executable)
 ```
 
 ---
 
-## 1. Configurar o backend
+## 1. Configure the backend
 
 ```bash
 cd Backend
-cp .env.example .env     # ou deixe o ./setup.sh fazer isso por você
-# edite o .env:
-#   API_TOKEN=<um-token-forte>       (obrigatório)
-#   ANTHROPIC_API_KEY=<sua-chave>    (opcional)
+cp .env.example .env     # or let ./setup.sh do it for you
+# edit .env:
+#   API_TOKEN=<a-strong-token>       (required)
+#   ANTHROPIC_API_KEY=<your-key>     (optional)
 #   CLAUDE_MODEL=claude-sonnet-5-5
 #   DATABASE_PATH=db.sqlite
 #   PORT=8080
 ```
 
-> **Gerando um token:** qualquer string secreta serve. Ex.: `openssl rand -hex 24`.
+> **Generating a token:** any secret string works, e.g. `openssl rand -hex 24`.
 
-As variáveis podem vir do `.env` (carregado automaticamente pelo Vapor) ou do ambiente.
+Env vars can come from `.env` (loaded automatically by Vapor) or the environment.
 
-### Rodar
+### Run
 
 ```bash
 cd Backend
-swift run           # sobe em http://127.0.0.1:8080
+swift run           # starts at http://127.0.0.1:8080
 curl http://127.0.0.1:8080/health   # {"status":"ok"}
 ```
 
-As migrations rodam sozinhas no boot. O banco fica em `DATABASE_PATH`.
+Migrations run automatically on boot. The database lives at `DATABASE_PATH`.
 
-### Testes
+### Tests
 
 ```bash
 cd Backend && swift test
@@ -89,135 +99,77 @@ cd Backend && swift test
 
 ---
 
-## 2. Rodar o app
+## 2. Running the app
+
+The app is a SwiftPM executable, but a menu bar app (MenuBarExtra) and global
+shortcuts only work reliably from a real `.app` bundle — not from the bare
+`swift run` binary. Build the bundle and open it:
 
 ```bash
-cd MacApp
-swift run           # aparece só o ícone da caneca na barra de menus
+cd mug
+./package-app.sh        # builds Mug.app (re-run after code changes)
+open Mug.app
 ```
 
-Na primeira vez, abra as **Configurações** (ícone de engrenagem no painel):
+The main window opens, the mug shows up in the menu bar, and the app appears in
+the Dock. Closing the window does not quit the app (it stays in the menu bar);
+clicking the Dock icon reopens it.
 
-- **URL do backend** — padrão `http://127.0.0.1:8080`.
-- **Token da API** — o mesmo `API_TOKEN` do backend (guardado no **Keychain**).
-- **Atalho da captura rápida** — padrão `⌥Espaço`, reconfigurável.
-- **Testar conexão** — chama `/health` e `/api/today`.
+On first launch, open **Settings** (gear icon):
 
-### Mudar o atalho
+- **Backend URL** — defaults to `http://127.0.0.1:8080`.
+- **API token** — the same `API_TOKEN` as the backend (stored in the **Keychain**).
+- **Quick capture shortcut** — defaults to `⌥Space`, rebindable.
+- **Test connection** — calls `/health` and `/api/today`.
 
-Em Configurações → *Captura rápida*, clique no gravador de atalho e tecle a nova combinação.
+> You can also generate the app icon with `./make-icon.sh` (a colored coffee mug);
+> `package-app.sh` embeds it.
 
 ---
 
-## 3. Empacotar como `.app` (opcional)
+## 3. Package as a `.app` (details)
 
-O `MacApp` roda direto com `swift run`, mas alguns recursos (abrir ao iniciar sessão via
-`SMAppService`) só funcionam com um bundle `.app` assinado.
-
-**Opção simples (Xcode):**
+`package-app.sh` assembles `Mug.app` with an `Info.plist` (ATS exception for
+`localhost`, bundled resources, ad-hoc signed). To build from Xcode instead:
 
 ```bash
 cd MacApp && open Package.swift
 ```
 
-No Xcode, selecione o scheme **Mug**, defina um time de assinatura e use
-*Product → Archive* (ou *Product → Build*). Ajuste o `Info.plist` do target com:
-
-- `LSUIElement = YES` — esconde o app do Dock (equivale ao `.accessory`).
-- Exceção de ATS para `localhost`/`127.0.0.1`, já que o backend é HTTP:
-
-```xml
-<key>NSAppTransportSecurity</key>
-<dict>
-  <key>NSExceptionDomains</key>
-  <dict>
-    <key>127.0.0.1</key>
-    <dict>
-      <key>NSExceptionAllowsInsecureHTTPLoads</key><true/>
-    </dict>
-    <key>localhost</key>
-    <dict>
-      <key>NSExceptionAllowsInsecureHTTPLoads</key><true/>
-    </dict>
-  </dict>
-</dict>
-```
-
-> Rodando como executável SwiftPM (`swift run`) **não** há problema de ATS com
-> `127.0.0.1`; a exceção acima só é necessária no bundle `.app`.
+Select the **Mug** scheme, set a signing team, and use *Product → Archive*.
 
 ---
 
-## 4. Deixar o backend rodando em segundo plano (launchd)
+## 4. Hosting the backend
 
-Crie `~/Library/LaunchAgents/com.mug.backend.plist` (ajuste os caminhos):
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
-  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key><string>com.mug.backend</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>/caminho/para/mug/Backend/.build/release/App</string>
-    <string>serve</string>
-  </array>
-  <key>WorkingDirectory</key><string>/caminho/para/mug/Backend</string>
-  <key>EnvironmentVariables</key>
-  <dict>
-    <key>API_TOKEN</key><string>SEU_TOKEN</string>
-    <key>ANTHROPIC_API_KEY</key><string>SUA_CHAVE</string>
-    <key>CLAUDE_MODEL</key><string>claude-sonnet-5-5</string>
-    <key>DATABASE_PATH</key><string>/caminho/para/mug/Backend/db.sqlite</string>
-    <key>PORT</key><string>8080</string>
-  </dict>
-  <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
-  <key>StandardOutPath</key><string>/tmp/mug-backend.out.log</string>
-  <key>StandardErrorPath</key><string>/tmp/mug-backend.err.log</string>
-</dict>
-</plist>
-```
-
-Compile em release e carregue:
-
-```bash
-cd Backend && swift build -c release
-launchctl load ~/Library/LaunchAgents/com.mug.backend.plist
-```
+To stop running the backend locally, see **[DEPLOY.md](DEPLOY.md)** — Docker-based
+deploy to Fly.io / Railway / Render / a VPS. Then point the app's URL at the
+server (still single-user, with the fixed token).
 
 ---
 
-## Notas de implementação
+## Implementation notes
 
-- **Datas:** no fio, tudo em ISO 8601. Backend e app usam `.iso8601` no `JSONEncoder/Decoder`.
-  O cliente sempre envia o início/fim do dia local; o backend não decide fuso.
-- **Segurança:** a chave da Anthropic existe só no backend; o token do app fica no Keychain.
-  `.env` e `db.sqlite` estão no `.gitignore`.
-- **Concorrência estrita do Swift 6** ligada. Os poucos `@unchecked Sendable` (modelos Fluent,
-  `LiveClaudeClient`) têm justificativa em comentário: são usados só no escopo de uma request.
-- **Versões:** este projeto segue a documentação atual de Vapor 4, Fluent 4,
-  `KeyboardShortcuts` 2.x e a Messages API da Anthropic (`anthropic-version: 2023-06-01`).
-  Se alguma dessas APIs mudar, siga a versão vigente.
+- **Dates:** everything is ISO 8601 on the wire. Backend and app both use
+  `.iso8601` on `JSONEncoder/Decoder`. The client always sends the start/end of the
+  local day; the backend does not decide the time zone.
+- **Security:** the Anthropic key only exists in the backend; the app token is kept
+  in the Keychain. `.env` and `db.sqlite` are gitignored.
+- **Swift 6 strict concurrency** is on. The few `@unchecked Sendable` uses (Fluent
+  models, `LiveClaudeClient`) are justified in comments — scoped to a single request.
+- **Versions:** built against Vapor 4, Fluent 4, `KeyboardShortcuts` 2.x and the
+  Anthropic Messages API (`anthropic-version: 2023-06-01`).
 
-## Fora do escopo da v1
+## Out of scope (v1)
 
-Sincronização com Google Calendar/Notion/Lembretes, múltiplos usuários, deploy em nuvem,
-HTTPS, histórico de chat persistente, notificações do sistema e Pomodoro — o código foi
-desenhado para acomodar essas extensões depois.
+Google Calendar/Notion/Reminders sync, multiple users, cloud deploy with auth,
+HTTPS, persistent chat history, system notifications and Pomodoro — the code is
+designed to grow into these later.
 
-> **Autenticação:** o Mug usa um token fixo compartilhado (Bearer), adequado para uso
-> local single-user. Cada pessoa gera o seu — ele nunca é commitado. Para multiusuário/
-> nuvem, o caminho seria login + tokens de curta duração (OAuth/PKCE + JWT).
+> **Auth:** Mug uses a fixed shared bearer token, fine for local single-user use.
+> Each person generates their own — it's never committed. For multi-user/cloud, the
+> path would be login + short-lived tokens (OAuth/PKCE + JWT).
 
-## Hospedar o backend
-
-Para parar de rodar o backend localmente, veja **[DEPLOY.md](DEPLOY.md)** — deploy
-com Docker no Fly.io / Railway / Render / VPS. Depois é só apontar a URL do app
-para o servidor (ainda single-user, com token fixo).
-
-## Licença
+## License
 
 [MIT](LICENSE).
